@@ -3,6 +3,7 @@ package com.maxrave.simpmusic.expect.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -138,6 +139,17 @@ actual fun rememberRemoteDevices(discover: Boolean): RemoteDevices {
 }
 
 private val NoRemoteDevices = RemoteDevices(devices = emptyList(), isSearching = false, connect = {}, disconnect = {})
+
+/** The receiver panel for the unified output sheet: shown only while the manager holds a live control link. */
+@Composable
+actual fun PlatformRemoteReceiverControls(modifier: Modifier) {
+    val koin = getKoin()
+    val manager = remember(koin) { koin.getOrNull<RemoteDeviceManager>() } ?: return
+    val receiver by manager.receiver.collectAsState()
+    receiver?.let { avr ->
+        Box(modifier = modifier) { ReceiverControls(avr = avr, manager = manager) }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

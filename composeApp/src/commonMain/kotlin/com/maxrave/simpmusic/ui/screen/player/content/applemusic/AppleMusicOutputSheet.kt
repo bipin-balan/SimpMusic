@@ -46,6 +46,7 @@ import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
 import com.maxrave.simpmusic.Platform
 import com.maxrave.simpmusic.expect.ui.DeviceVolumeController
 import com.maxrave.simpmusic.expect.ui.rememberCastReceivers
+import com.maxrave.simpmusic.expect.ui.PlatformRemoteReceiverControls
 import com.maxrave.simpmusic.expect.ui.rememberRemoteDevices
 import com.maxrave.simpmusic.expect.ui.rememberDeviceVolumeController
 import com.maxrave.simpmusic.getPlatform
@@ -230,6 +231,8 @@ internal fun AppleMusicOutputSheet(
                                 onClick = { if (!device.isConnected) remote.connect(device.id) },
                             )
                         }
+                        // Sound mode, master volume and mute of the receiver the chosen device is, when it is one.
+                        PlatformRemoteReceiverControls(modifier = Modifier.padding(horizontal = 32.dp))
                     }
                     deviceVolumeController?.let { controller ->
                         HorizontalDivider(

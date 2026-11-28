@@ -52,3 +52,11 @@ class RemoteDevices(
  */
 @Composable
 expect fun rememberRemoteDevices(discover: Boolean): RemoteDevices
+
+/**
+ * Controls for the receiver a connected network device belongs to (Denon / Marantz over port 23:
+ * surround program, master volume, mute, power). Draws nothing while no such link is live, and
+ * nothing at all where the integration is not built (desktop).
+ */
+@Composable
+expect fun PlatformRemoteReceiverControls(modifier: Modifier = Modifier)

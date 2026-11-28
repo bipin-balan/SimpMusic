@@ -19,3 +19,8 @@ private val NoRemoteDevices = RemoteDevices(devices = emptyList(), isSearching =
 
 @Composable
 actual fun rememberRemoteDevices(discover: Boolean): RemoteDevices = NoRemoteDevices
+
+@Composable
+actual fun PlatformRemoteReceiverControls(modifier: Modifier) {
+    // No-op: no receiver link on desktop.
+}
