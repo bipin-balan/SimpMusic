@@ -69,6 +69,8 @@ import simpmusic.composeapp.generated.resources.audio_output
 import simpmusic.composeapp.generated.resources.audio_output_bluetooth
 import simpmusic.composeapp.generated.resources.audio_output_cast
 import simpmusic.composeapp.generated.resources.audio_output_network
+import simpmusic.composeapp.generated.resources.heos_no_devices
+import simpmusic.composeapp.generated.resources.heos_search_again
 import simpmusic.composeapp.generated.resources.audio_output_hdmi
 import simpmusic.composeapp.generated.resources.audio_output_playing_here
 import simpmusic.composeapp.generated.resources.audio_output_system_default
@@ -200,7 +202,9 @@ internal fun AppleMusicOutputSheet(
                             )
                         }
                     }
-                    if (remote.devices.isNotEmpty() || remote.isSearching) {
+                    // Always shown where the integration exists, so an empty scan says so instead of
+                    // leaving the user to wonder whether the section is there at all.
+                    if (remote.isAvailable) {
                         HorizontalDivider(
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
                             thickness = 1.dp,
@@ -219,6 +223,13 @@ internal fun AppleMusicOutputSheet(
                             // A scan lasts a few seconds; the spinner says the empty list is "not yet", not "none".
                             if (remote.isSearching) {
                                 CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 1.5.dp, color = colors.subtitle)
+                            } else {
+                                Text(
+                                    text = stringResource(Res.string.heos_search_again),
+                                    style = typo().bodySmall,
+                                    color = colors.content,
+                                    modifier = Modifier.clickable(onClick = remote.rescan).padding(horizontal = 8.dp, vertical = 4.dp),
+                                )
                             }
                         }
                         remote.devices.forEach { device ->
@@ -229,6 +240,14 @@ internal fun AppleMusicOutputSheet(
                                 selected = device.isConnected,
                                 colors = colors,
                                 onClick = { if (!device.isConnected) remote.connect(device.id) },
+                            )
+                        }
+                        if (remote.devices.isEmpty() && !remote.isSearching) {
+                            Text(
+                                text = remote.error ?: stringResource(Res.string.heos_no_devices),
+                                style = typo().bodySmall,
+                                color = colors.subtitle,
+                                modifier = Modifier.fillMaxWidth().padding(start = 32.dp, end = 20.dp, top = 6.dp, bottom = 4.dp),
                             )
                         }
                         // Sound mode, master volume and mute of the receiver the chosen device is, when it is one.

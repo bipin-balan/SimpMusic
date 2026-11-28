@@ -112,15 +112,22 @@ actual fun isPlatformRemoteDeviceAvailable(): Boolean = true
 @Composable
 actual fun rememberRemoteDevices(discover: Boolean): RemoteDevices {
     val koin = getKoin()
-    val manager = remember(koin) { koin.getOrNull<RemoteDeviceManager>() } ?: return NoRemoteDevices
+    // Looked up every time, not remembered: the module registers the manager when the media service
+    // starts, and a null cached before that would hide the section for as long as the sheet lives.
+    val manager = koin.getOrNull<RemoteDeviceManager>() ?: return NoRemoteDevices
     val devices by manager.devices.collectAsState()
     val searching by manager.isSearching.collectAsState()
     val connected by manager.connectedDevice.collectAsState()
+    var error by remember(manager) { mutableStateOf<String?>(null) }
+    LaunchedEffect(manager) { manager.errors.collect { error = it } }
     DisposableEffect(manager, discover) {
-        if (discover) manager.discover()
+        if (discover) {
+            error = null
+            manager.discover()
+        }
         onDispose { manager.releaseIfIdle() }
     }
-    return remember(manager, devices, searching, connected) {
+    return remember(manager, devices, searching, connected, error) {
         RemoteDevices(
             devices =
                 devices.map { device ->
@@ -134,11 +141,17 @@ actual fun rememberRemoteDevices(discover: Boolean): RemoteDevices {
             isSearching = searching,
             connect = { id -> devices.firstOrNull { it.id == id }?.let(manager::connect) },
             disconnect = { manager.disconnect() },
+            isAvailable = true,
+            error = error,
+            rescan = {
+                error = null
+                manager.discover()
+            },
         )
     }
 }
 
-private val NoRemoteDevices = RemoteDevices(devices = emptyList(), isSearching = false, connect = {}, disconnect = {})
+private val NoRemoteDevices = RemoteDevices(devices = emptyList(), isSearching = false, connect = {}, disconnect = {}, isAvailable = false)
 
 /** The receiver panel for the unified output sheet: shown only while the manager holds a live control link. */
 @Composable

@@ -44,6 +44,11 @@ class RemoteDevices(
     val isSearching: Boolean,
     val connect: (id: String) -> Unit,
     val disconnect: () -> Unit,
+    /** False where the integration is not built or not yet registered: the sheet then draws no section at all. */
+    val isAvailable: Boolean = true,
+    /** The last discovery or connection error, so an empty list can say why. */
+    val error: String? = null,
+    val rescan: () -> Unit = {},
 )
 
 /**
