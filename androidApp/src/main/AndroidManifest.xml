@@ -103,6 +103,15 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 
+            <!-- Google Assistant on the phone, "play <something> on SimpMusic" while no session is active.
+                 The filters below also name this action, but only together with a YouTube URL, so a
+                 bare voice intent matches none of them. -->
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+
             <!-- Car App Library: host asks to surface the media playback screen
                  (minimized control panel tap, system media surfaces) -->
             <intent-filter>

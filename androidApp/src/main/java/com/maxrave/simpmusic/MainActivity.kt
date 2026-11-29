@@ -1,6 +1,7 @@
 package com.maxrave.simpmusic
 
 import android.Manifest
+import android.app.SearchManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.ServiceConnection
@@ -9,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.os.SystemClock
+import android.provider.MediaStore
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -38,6 +40,7 @@ import com.maxrave.domain.mediaservice.handler.ToastType
 import com.maxrave.domain.repository.LibrarySyncPhoneRepository
 import com.maxrave.logger.Logger
 import com.maxrave.media3.di.setServiceActivitySession
+import com.maxrave.media3.service.callback.VoicePlayback
 import com.maxrave.simpmusic.di.viewModelModule
 import com.maxrave.simpmusic.service.rss.RssFeedNotifyWork
 import com.maxrave.simpmusic.service.test.notification.NotifyWork
@@ -46,6 +49,7 @@ import com.maxrave.simpmusic.utils.VersionManager
 import com.maxrave.simpmusic.viewModel.SharedViewModel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.koin.android.ext.android.getKoin
 import org.koin.android.ext.android.inject
 import org.koin.core.context.loadKoinModules
 import org.koin.core.context.unloadKoinModules
@@ -112,6 +116,7 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         Logger.d("MainActivity", "onNewIntent: $intent")
+        if (playFromVoiceSearch(intent)) return
         viewModel.setIntent(
             GenericIntent(
                 action = intent.action,
@@ -140,6 +145,7 @@ class MainActivity : AppCompatActivity() {
             startMusicService()
         }
         Logger.d("MainActivity", "onCreate: ")
+        intent?.let { playFromVoiceSearch(it) }
         val data = (intent?.data ?: intent?.getStringExtra(Intent.EXTRA_TEXT)?.toUri())?.toKmpUriOrNull()
         if (data != null) {
             viewModel.setIntent(
@@ -293,6 +299,24 @@ class MainActivity : AppCompatActivity() {
     override fun onRestart() {
         super.onRestart()
         viewModel.activityRecreate()
+    }
+
+    /**
+     * Google Assistant's "play <something> on SimpMusic" when the app had no active media session: it
+     * starts this activity with the query instead of calling the session. Handed to the same code the
+     * car's voice requests run through. True when the intent was one of those.
+     */
+    private fun playFromVoiceSearch(intent: Intent): Boolean {
+        if (intent.action != MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) return false
+        val query = intent.getStringExtra(SearchManager.QUERY).orEmpty()
+        Logger.d("MainActivity", "voice search: \"$query\"")
+        val voice = getKoin().getOrNull<VoicePlayback>()
+        if (voice == null) {
+            Logger.w("MainActivity", "voice search: media module not loaded")
+            return true
+        }
+        voice.playFromSearch(query, intent.extras)
+        return true
     }
 
     private fun startMusicService() {
