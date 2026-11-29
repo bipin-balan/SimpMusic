@@ -69,6 +69,8 @@ import simpmusic.composeapp.generated.resources.audio_output
 import simpmusic.composeapp.generated.resources.audio_output_bluetooth
 import simpmusic.composeapp.generated.resources.audio_output_cast
 import simpmusic.composeapp.generated.resources.audio_output_network
+import simpmusic.composeapp.generated.resources.audio_output_network_allow
+import simpmusic.composeapp.generated.resources.audio_output_network_permission
 import simpmusic.composeapp.generated.resources.heos_no_devices
 import simpmusic.composeapp.generated.resources.heos_search_again
 import simpmusic.composeapp.generated.resources.audio_output_hdmi
@@ -221,7 +223,14 @@ internal fun AppleMusicOutputSheet(
                                 modifier = Modifier.weight(1f),
                             )
                             // A scan lasts a few seconds; the spinner says the empty list is "not yet", not "none".
-                            if (remote.isSearching) {
+                            if (remote.needsLocalNetworkPermission) {
+                                Text(
+                                    text = stringResource(Res.string.audio_output_network_allow),
+                                    style = typo().bodySmall,
+                                    color = colors.content,
+                                    modifier = Modifier.clickable(onClick = remote.requestLocalNetworkPermission).padding(horizontal = 8.dp, vertical = 4.dp),
+                                )
+                            } else if (remote.isSearching) {
                                 CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 1.5.dp, color = colors.subtitle)
                             } else {
                                 Text(
@@ -231,6 +240,14 @@ internal fun AppleMusicOutputSheet(
                                     modifier = Modifier.clickable(onClick = remote.rescan).padding(horizontal = 8.dp, vertical = 4.dp),
                                 )
                             }
+                        }
+                        if (remote.needsLocalNetworkPermission) {
+                            Text(
+                                text = stringResource(Res.string.audio_output_network_permission),
+                                style = typo().bodySmall,
+                                color = colors.subtitle,
+                                modifier = Modifier.fillMaxWidth().padding(start = 32.dp, end = 20.dp, top = 6.dp, bottom = 4.dp),
+                            )
                         }
                         remote.devices.forEach { device ->
                             OutputRow(
@@ -242,7 +259,7 @@ internal fun AppleMusicOutputSheet(
                                 onClick = { if (!device.isConnected) remote.connect(device.id) },
                             )
                         }
-                        if (remote.devices.isEmpty() && !remote.isSearching) {
+                        if (remote.devices.isEmpty() && !remote.isSearching && !remote.needsLocalNetworkPermission) {
                             Text(
                                 text = remote.error ?: stringResource(Res.string.heos_no_devices),
                                 style = typo().bodySmall,

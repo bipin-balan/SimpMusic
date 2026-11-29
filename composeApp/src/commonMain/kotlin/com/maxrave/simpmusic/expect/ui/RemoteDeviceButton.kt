@@ -49,6 +49,13 @@ class RemoteDevices(
     /** The last discovery or connection error, so an empty list can say why. */
     val error: String? = null,
     val rescan: () -> Unit = {},
+    /**
+     * Android 17+ blocks the local network per app, and because the manifest declares
+     * ACCESS_LOCAL_NETWORK the implicit grant never applies: SSDP and the receiver links are
+     * silently dropped until the user allows it. True while that grant is missing.
+     */
+    val needsLocalNetworkPermission: Boolean = false,
+    val requestLocalNetworkPermission: () -> Unit = {},
 )
 
 /**

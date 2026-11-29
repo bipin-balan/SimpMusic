@@ -790,6 +790,8 @@
     <string name="audio_output_playing_here">Playing here</string>
     <string name="audio_output_cast">Cast</string>
     <string name="audio_output_network">Network speakers (HEOS / DLNA)</string>
+    <string name="audio_output_network_permission">Android is blocking this app from your local network, so speakers on your Wi-Fi cannot be found. Allow local network access to search for them.</string>
+    <string name="audio_output_network_allow">Allow</string>
     <string name="audio_output_system_default">System default</string>
     <string name="audio_output_wired">Wired headphones</string>
     <string name="audio_output_bluetooth">Bluetooth</string>

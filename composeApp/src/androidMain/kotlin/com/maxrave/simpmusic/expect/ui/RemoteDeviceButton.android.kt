@@ -1,5 +1,10 @@
 package com.maxrave.simpmusic.expect.ui
 
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -40,18 +45,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.maxrave.media3.heos.DenonReceiverState
 import com.maxrave.media3.heos.DenonSoundMode
 import com.maxrave.media3.remote.RemoteDevice
 import com.maxrave.media3.remote.RemoteDeviceManager
+import com.maxrave.simpmusic.ui.component.rememberSurfaceDarkColors
 import com.maxrave.simpmusic.ui.icon.Check
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.icon.Speaker
 import com.maxrave.simpmusic.ui.icon.VolumeOff
 import com.maxrave.simpmusic.ui.icon.VolumeUp
-import com.maxrave.simpmusic.ui.component.rememberSurfaceDarkColors
 import com.maxrave.simpmusic.ui.theme.typo
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.getKoin
@@ -115,19 +122,28 @@ actual fun rememberRemoteDevices(discover: Boolean): RemoteDevices {
     // Looked up every time, not remembered: the module registers the manager when the media service
     // starts, and a null cached before that would hide the section for as long as the sheet lives.
     val manager = koin.getOrNull<RemoteDeviceManager>() ?: return NoRemoteDevices
+    val context = LocalContext.current
     val devices by manager.devices.collectAsState()
     val searching by manager.isSearching.collectAsState()
     val connected by manager.connectedDevice.collectAsState()
     var error by remember(manager) { mutableStateOf<String?>(null) }
+    // Android 17 (API 37) gates the local network behind a runtime permission. Our manifest declares
+    // it (login sync needs it), which disables the implicit grant older targetSdks would get, so
+    // without asking, every SSDP packet and every socket to the receiver is dropped with no error.
+    var hasLocalNetwork by remember(context) { mutableStateOf(hasLocalNetworkPermission(context)) }
+    val permissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            hasLocalNetwork = granted || hasLocalNetworkPermission(context)
+        }
     LaunchedEffect(manager) { manager.errors.collect { error = it } }
-    DisposableEffect(manager, discover) {
-        if (discover) {
+    DisposableEffect(manager, discover, hasLocalNetwork) {
+        if (discover && hasLocalNetwork) {
             error = null
             manager.discover()
         }
         onDispose { manager.releaseIfIdle() }
     }
-    return remember(manager, devices, searching, connected, error) {
+    return remember(manager, devices, searching, connected, error, hasLocalNetwork) {
         RemoteDevices(
             devices =
                 devices.map { device ->
@@ -147,9 +163,17 @@ actual fun rememberRemoteDevices(discover: Boolean): RemoteDevices {
                 error = null
                 manager.discover()
             },
+            needsLocalNetworkPermission = !hasLocalNetwork,
+            requestLocalNetworkPermission = { permissionLauncher.launch(ACCESS_LOCAL_NETWORK) },
         )
     }
 }
+
+private const val ACCESS_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
+
+private fun hasLocalNetworkPermission(context: Context): Boolean =
+    Build.VERSION.SDK_INT < 37 ||
+        ContextCompat.checkSelfPermission(context, ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED
 
 private val NoRemoteDevices = RemoteDevices(devices = emptyList(), isSearching = false, connect = {}, disconnect = {}, isAvailable = false)
 
