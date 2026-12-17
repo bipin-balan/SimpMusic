@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.maxrave.domain.data.player.AudioOutput
 import com.maxrave.domain.data.player.AudioOutputKind
+import com.maxrave.domain.data.player.OutputRef
 import com.maxrave.domain.data.player.GenericCastState
 import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
 import com.maxrave.simpmusic.Platform
@@ -49,10 +50,12 @@ import com.maxrave.simpmusic.expect.ui.rememberCastReceivers
 import com.maxrave.simpmusic.expect.ui.PlatformRemoteReceiverControls
 import com.maxrave.simpmusic.expect.ui.rememberRemoteDevices
 import com.maxrave.simpmusic.expect.ui.rememberDeviceVolumeController
+import com.maxrave.simpmusic.expect.ui.rememberSystemRoutePicker
 import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.component.SheetSurface
 import com.maxrave.simpmusic.ui.component.SurfaceDarkColors
 import com.maxrave.simpmusic.ui.component.rememberSurfaceDarkColors
+import com.maxrave.simpmusic.ui.icon.ArrowForwardIos
 import com.maxrave.simpmusic.ui.icon.Check
 import com.maxrave.simpmusic.ui.icon.Headphones
 import com.maxrave.simpmusic.ui.icon.MusicCast
@@ -66,6 +69,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.audio_output
+import simpmusic.composeapp.generated.resources.audio_output_airplay_bluetooth
 import simpmusic.composeapp.generated.resources.audio_output_bluetooth
 import simpmusic.composeapp.generated.resources.audio_output_cast
 import simpmusic.composeapp.generated.resources.audio_output_network
@@ -74,6 +78,7 @@ import simpmusic.composeapp.generated.resources.audio_output_network_permission
 import simpmusic.composeapp.generated.resources.heos_no_devices
 import simpmusic.composeapp.generated.resources.heos_search_again
 import simpmusic.composeapp.generated.resources.audio_output_hdmi
+import simpmusic.composeapp.generated.resources.audio_output_other_devices
 import simpmusic.composeapp.generated.resources.audio_output_playing_here
 import simpmusic.composeapp.generated.resources.audio_output_system_default
 import simpmusic.composeapp.generated.resources.audio_output_usb
@@ -131,6 +136,7 @@ internal fun AppleMusicOutputSheet(
         val cast = rememberCastReceivers(discover = true)
         // HEOS / DLNA devices (Denon, Marantz, Samsung, Sony, Sonos …) scan on the same terms.
         val remote = rememberRemoteDevices(discover = true)
+        val systemRoutePicker = rememberSystemRoutePicker()
         // Devices coming and going update the list on their own; the system's own route changing does not.
         LaunchedEffect(Unit) { onRefresh() }
 
@@ -179,6 +185,18 @@ internal fun AppleMusicOutputSheet(
                                 onSelectOutput(output)
                                 closeSheet()
                             },
+                        )
+                    }
+                    // iOS only: AirPlay and Bluetooth devices are chosen in the system's own picker.
+                    systemRoutePicker?.let { openPicker ->
+                        OutputRow(
+                            icon = SimpIcons.Speaker,
+                            name = stringResource(Res.string.audio_output_other_devices),
+                            status = stringResource(Res.string.audio_output_airplay_bluetooth),
+                            selected = false,
+                            colors = colors,
+                            trailing = SimpIcons.ArrowForwardIos,
+                            onClick = openPicker,
                         )
                     }
                     if (cast.receivers.isNotEmpty()) {
@@ -299,6 +317,7 @@ private fun OutputRow(
     status: String?,
     selected: Boolean,
     colors: SurfaceDarkColors,
+    trailing: ImageVector? = null,
     onClick: () -> Unit,
 ) {
     Row(
@@ -322,6 +341,9 @@ private fun OutputRow(
         AnimatedVisibility(visible = selected, enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()) {
             Icon(imageVector = SimpIcons.Check, contentDescription = null, tint = colors.content, modifier = Modifier.size(24.dp))
         }
+        trailing?.let {
+            Icon(imageVector = it, contentDescription = null, tint = colors.subtitle, modifier = Modifier.size(18.dp))
+        }
     }
 }
 
@@ -330,7 +352,16 @@ private fun OutputRow(
  * desktop's "auto", or a wire reporting the phone's own model — and the kind names it instead.
  */
 @Composable
-internal fun AudioOutput.displayName(): String =
+internal fun AudioOutput.displayName(): String = outputName(name, kind)
+
+@Composable
+internal fun OutputRef.displayName(): String = outputName(name, kind)
+
+@Composable
+private fun outputName(
+    name: String,
+    kind: AudioOutputKind,
+): String =
     name.ifBlank {
         when (kind) {
             AudioOutputKind.DEVICE_SPEAKER -> stringResource(Res.string.audio_output_system_default)
@@ -356,7 +387,7 @@ private fun AudioOutput.kindLabel(): String? =
 private fun AudioOutput.icon(): ImageVector =
     when (kind) {
         // The phone's own speaker on Android; the system default on desktop, which is a computer.
-        AudioOutputKind.DEVICE_SPEAKER -> if (getPlatform() == Platform.Android) SimpIcons.Smartphone else SimpIcons.Speaker
+        AudioOutputKind.DEVICE_SPEAKER -> if (getPlatform() == Platform.Android || getPlatform() == Platform.iOS) SimpIcons.Smartphone else SimpIcons.Speaker
         AudioOutputKind.WIRED, AudioOutputKind.BLUETOOTH, AudioOutputKind.USB -> SimpIcons.Headphones
         AudioOutputKind.HDMI, AudioOutputKind.OTHER -> SimpIcons.Speaker
     }

@@ -78,6 +78,12 @@ val LocalLiquidGlassEnabled = staticCompositionLocalOf { true }
  */
 val LocalTitleMarquee = staticCompositionLocalOf { true }
 
+/**
+ * Whether text uses the device's font instead of Poppins ([fontFamily]). Provided by [AppTheme] from the
+ * "Use system font" setting, and by the Desktop mini player window, which sits outside it; false elsewhere.
+ */
+val LocalSystemFont = staticCompositionLocalOf { false }
+
 /** Whether the AMOLED theme is on: pure black pages, which the Desktop panels follow too ([desktopPanelDark]). */
 val LocalIsAmoled = staticCompositionLocalOf { false }
 
@@ -151,6 +157,8 @@ fun AppTheme(
     customThemeColor: Color? = null,
     liquidGlassEnabled: Boolean = true,
     titleMarquee: Boolean = true,
+    systemFont: Boolean = false,
+    textSize: TextSize = TextSize.DEFAULT,
     content:
         @Composable()
         () -> Unit,
@@ -196,25 +204,28 @@ fun AppTheme(
             )
         }
     SystemBarAppearanceEffect(isDark)
-    MaterialExpressiveTheme(
-        colorScheme = colorScheme,
-        content = {
-            CompositionLocalProvider(
-                LocalRippleConfiguration provides SoftRippleConfiguration,
-                LocalContentColor provides colorScheme.onSurfaceVariant,
-                LocalAppColors provides if (isDark) DarkAppColors else LightAppColors,
-                LocalIsDarkTheme provides isDark,
-                LocalForcedDarkColorScheme provides forcedDarkScheme,
-                LocalAppColorScheme provides colorScheme,
-                LocalAppIsDark provides isDark,
-                LocalLiquidGlassEnabled provides liquidGlassEnabled,
-                LocalTitleMarquee provides titleMarquee,
-                LocalIsAmoled provides isAmoled,
-                content = content,
-            )
-        },
-        typography = typo(colorScheme),
-    )
+    // Provided outside the theme: typo() below reads them while building the theme's typography.
+    CompositionLocalProvider(LocalSystemFont provides systemFont, LocalTextScale provides textSize.scale) {
+        MaterialExpressiveTheme(
+            colorScheme = colorScheme,
+            content = {
+                CompositionLocalProvider(
+                    LocalRippleConfiguration provides SoftRippleConfiguration,
+                    LocalContentColor provides colorScheme.onSurfaceVariant,
+                    LocalAppColors provides if (isDark) DarkAppColors else LightAppColors,
+                    LocalIsDarkTheme provides isDark,
+                    LocalForcedDarkColorScheme provides forcedDarkScheme,
+                    LocalAppColorScheme provides colorScheme,
+                    LocalAppIsDark provides isDark,
+                    LocalLiquidGlassEnabled provides liquidGlassEnabled,
+                    LocalTitleMarquee provides titleMarquee,
+                    LocalIsAmoled provides isAmoled,
+                    content = content,
+                )
+            },
+            typography = typo(colorScheme),
+        )
+    }
 }
 
 /**
